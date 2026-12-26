@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Little Driver" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Little Driver - Car Dashboard Game</title>
+
+  <!-- Inline Web App Manifest for PWA Support -->
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22Little%20Driver%20Dashboard%22%2C%22short_name%22%3A%22LittleDriver%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%230f172a%22%2C%22theme_color%22%3A%22%2338bdf8%22%2C%22orientation%22%3A%22any%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%200%20192%20192%27%253E%253Crect%2520width%3D%27192%27%2520height%3D%27192%27%2520rx%3D%2744%27%2520fill%3D%27%230284c7%27%2F%253E%253Ccircle%2520cx%3D%2796%27%2520cy%3D%2796%27%2520r%3D%2762%27%2520fill%3D%27none%27%2520stroke%3D%27%230f172a%27%2520stroke-width%3D%2720%27%2F%253E%253Ccircle%2520cx%3D%2796%27%2520cy%3D%2796%27%2520r%3D%2722%27%2520fill%3D%27%23fbbf24%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Friendly Rounded Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b1120;
+      font-family: 'Fredoka', system-ui, -apple-system, sans-serif;
+      touch-action: none;
+    }
+
+    /* Tactile chunky dashboard buttons */
+    .dash-btn {
+      position: relative;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45), 0 8px 16px rgba(0, 0, 0, 0.35), inset 0 2px 1px rgba(255, 255, 255, 0.25);
+    }
+
+    .dash-btn:active, .dash-btn.is-pressed {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 2px 3px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Steering wheel subtle drop shadow */
+    #wheel-rotator {
+      will-change: transform;
+      transform-origin: center center;
+      filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.65));
+    }
+
+    /* Horn soundwave animation */
+    @keyframes hornWave {
+      0% {
+        transform: translate(-50%, -50%) scale(0.8);
+        opacity: 0.95;
+      }
+      100% {
+        transform: translate(-50%, -50%) scale(2.8);
+        opacity: 0;
+      }
+    }
+
+    .horn-ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 100px;
+      height: 100px;
+      border-radius: 9999px;
+      border: 6px solid #fbbf24;
+      pointer-events: none;
+      animation: hornWave 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Blinker pulse */
+    @keyframes blinkerGlow {
+      0%, 100% { opacity: 1; filter: drop-shadow(0 0 10px #4ade80); }
+      50% { opacity: 0.25; filter: none; }
+    }
+    .blink-active {
+      animation: blinkerGlow 0.6s steps(1, end) infinite;
+    }
+
+    @keyframes hazardGlow {
+      0%, 100% { opacity: 1; filter: drop-shadow(0 0 12px #ef4444); }
+      50% { opacity: 0.35; filter: none; }
+    }
+    .hazard-active {
+      animation: hazardGlow 0.6s steps(1, end) infinite;
+    }
+
+    /* Windshield glossy reflection */
+    .windshield-glare {
+      background: linear-gradient(
+        118deg,
+        rgba(255, 255, 255, 0.14) 0%,
+        rgba(255, 255, 255, 0.04) 22%,
+        rgba(255, 255, 255, 0) 23%,
+        rgba(255, 255, 255, 0) 58%,
+        rgba(255, 255, 255, 0.08) 60%,
+        rgba(255, 255, 255, 0) 75%
+      );
+      pointer-events: none;
+    }
+
+    /* Soft carbon/leather dashboard texture */
+    .dash-surface {
+      background:
+        radial-gradient(circle at 50% 0%, #334155 0%, #1e293b 48%, #0f172a 100%);
+    }
+
+    /* Subtle floating animation for engine start pill */
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .pop-in {
+      animation: popIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen overflow-hidden flex flex-col select-none">
+
+  <!-- MAIN APP CONTAINER -->
+  <div id="app" class="relative w-full h-full flex flex-col overflow-hidden bg-slate-950">
+
+    <!-- ==================== 1. WINDSHIELD VIEW (TOP HALF) ==================== -->
+    <div id="windshield-container" class="relative flex-1 w-full min-h-[46%] overflow-hidden bg-sky-400">
+      <!-- Interactive Road / Weather / Wiper Canvas -->
+      <canvas id="scene-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+
+      <!-- Glossy Windshield Reflection Overlay -->
+      <div class="windshield-glare absolute inset-0 z-10"></div>
+
+      <!-- Car Roof Trim & Left/Right A-Pillars (Driver Cabin Frame) -->
+      <svg class="absolute inset-0 w-full h-full pointer-events-none z-20" preserveAspectRatio="none" viewBox="0 0 1000 500">
+        <!-- Top Roof Edge -->
+        <path d="M0,0 L1000,0 L1000,26 Q500,8 0,26 Z" fill="#0f172a" />
+        <!-- Left A-Pillar -->
+        <path d="M0,0 L72,0 L28,500 L0,500 Z" fill="url(#pillarGradL)" />
+        <path d="M72,0 L80,0 L35,500 L28,500 Z" fill="#1e293b" />
+        <!-- Right A-Pillar -->
+        <path d="M1000,0 L928,0 L972,500 L1000,500 Z" fill="url(#pillarGradR)" />
+        <path d="M928,0 L920,0 L965,500 L972,500 Z" fill="#1e293b" />
+        <defs>
+          <linearGradient id="pillarGradL" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#020617" />
+            <stop offset="70%" stop-color="#1e293b" />
+            <stop offset="100%" stop-color="#334155" />
+          </linearGradient>
+          <linearGradient id="pillarGradR" x1="1" y1="0" x2="0" y2="0">
+            <stop offset="0%" stop-color="#020617" />
+            <stop offset="70%" stop-color="#1e293b" />
+            <stop offset="100%" stop-color="#334155" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <!-- Rearview Mirror (Top Center) -->
+      <div class="absolute top-0 left-1/2 -translate-x-1/2 z-30 pointer-events-none flex flex-col items-center">
+        <div class="w-4 h-5 sm:h-6 bg-slate-900 rounded-b-sm shadow"></div>
+        <div class="relative w-32 sm:w-44 md:w-52 h-8 sm:h-10 bg-slate-800 rounded-2xl border-2 border-slate-700 shadow-xl flex items-center justify-center overflow-hidden">
+          <div class="w-[92%] h-[78%] rounded-xl bg-gradient-to-b from-sky-200 via-sky-100 to-slate-400 opacity-90 flex items-center justify-center">
+            <!-- Cute little reflection inside mirror -->
+            <div class="w-6 h-4 sm:w-8 sm:h-5 rounded-t-full bg-amber-300/70 translate-y-2 border-t border-amber-500/40"></div>
+          </div>
+          <div class="absolute inset-0 bg-gradient-to-tr from-transparent via-white/25 to-transparent pointer-events-none"></div>
+        </div>
+      </div>
+
+      <!-- Top-Left & Top-Right Floating Utility Controls -->
+      <div class="absolute top-3 left-4 sm:left-8 z-40 flex items-center gap-2">
+        <!-- Speedometer / Fun Status Pill -->
+        <div class="bg-slate-900/75 backdrop-blur-md text-white px-3 py-1.5 rounded-full border border-slate-700/80 shadow-lg flex items-center gap-2 text-xs sm:text-sm font-bold">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" id="engine-dot"></span>
+          <span id="speed-display">42 km/h</span>
+        </div>
+      </div>
+
+      <div class="absolute top-3 right-4 sm:right-8 z-40 flex items-center gap-2">
+        <!-- Splatter / Mud Bug Fun Button -->
+        <button id="btn-mud" type="button" title="Add playful splashes" class="dash-btn bg-amber-500 hover:bg-amber-400 text-amber-950 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center border-2 border-amber-300 cursor-pointer">
+          <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2c-1.5 3.5-5 6.8-5 10.5a5 5 0 0 0 10 0C17 8.8 13.5 5.5 12 2z" />
+            <circle cx="6" cy="7" r="2" />
+            <circle cx="18.5" cy="9" r="1.5" />
+          </svg>
+        </button>
+
+        <!-- Sound Mute / Unmute Toggle -->
+        <button id="btn-mute" type="button" aria-label="Toggle sound" class="dash-btn bg-slate-800/90 hover:bg-slate-700 text-white w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center border-2 border-slate-600 cursor-pointer">
+          <svg id="icon-sound-on" class="w-5 h-5 sm:w-6 sm:h-6 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" class="w-5 h-5 sm:w-6 sm:h-6 text-rose-400 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Windshield Blinker Indicator Arrows (Bottom edge of glass) -->
+      <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-16 sm:gap-28 pointer-events-none">
+        <div id="ind-left" class="text-emerald-400/20 transition-opacity">
+          <svg class="w-8 h-8 sm:w-10 sm:h-10" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M15 4l-8 8 8 8v-5h5v-6h-5V4z" />
+          </svg>
+        </div>
+        <div id="ind-right" class="text-emerald-400/20 transition-opacity">
+          <svg class="w-8 h-8 sm:w-10 sm:h-10" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M9 4l8 8-8 8v-5H4v-6h5V4z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Bottom Wiper Cowl Strip -->
+      <div class="absolute bottom-0 inset-x-0 h-3.5 sm:h-4 bg-gradient-to-t from-slate-950 via-slate-900 to-slate-800 border-t border-slate-700/80 z-30 pointer-events-none"></div>
+    </div>
+
+    <!-- ==================== 2. DASHBOARD & STEERING WHEEL (BOTTOM HALF) ==================== -->
+    <div id="dashboard" class="dash-surface relative w-full h-[50%] max-h-[430px] min-h-[260px] flex flex-col justify-between px-3 sm:px-6 pt-3 pb-4 border-t-4 border-slate-700 shadow-[0_-12px_30px_rgba(0,0,0,0.6)] z-40">
+
+      <!-- Subtle Dashboard Accent Trim Line -->
+      <div class="absolute top-1 left-6 right-6 h-1 rounded-full bg-gradient-to-r from-sky-500/40 via-cyan-300/60 to-sky-500/40 pointer-events-none"></div>
+
+      <!-- Top Instrument Row: Turn Signals + Hazard + Rain Toggle -->
+      <div class="w-full max-w-4xl mx-auto flex items-center justify-between gap-2 sm:gap-4 z-10">
+        <!-- Left Blinker -->
+        <button id="btn-left-signal" type="button" class="dash-btn flex-1 max-w-[96px] sm:max-w-[116px] h-11 sm:h-12 rounded-2xl bg-slate-800 border-2 border-slate-600 text-emerald-400 flex items-center justify-center gap-1 cursor-pointer">
+          <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M15 4l-8 8 8 8v-5h5v-6h-5V4z" />
+          </svg>
+        </button>
+
+        <!-- Rain / Weather Toggle -->
+        <button id="btn-rain" type="button" class="dash-btn flex-1 max-w-[130px] h-11 sm:h-12 rounded-2xl bg-sky-600 border-2 border-sky-400 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+          <svg id="rain-icon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+            <path d="M16 14v3M8 14v3M12 16v3" />
+          </svg>
+          <span id="rain-label">RAIN</span>
+        </button>
+
+        <!-- Hazard Lights -->
+        <button id="btn-hazard" type="button" class="dash-btn w-14 sm:w-16 h-11 sm:h-12 rounded-2xl bg-rose-700 border-2 border-rose-400 text-white flex items-center justify-center cursor-pointer" title="Hazard Lights">
+          <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
+            <path d="M12 3L2 20h20L12 3z" />
+            <path d="M12 9l-5 8h10l-5-8z" />
+          </svg>
+        </button>
+
+        <!-- Engine Rev / Horn Boost -->
+        <button id="btn-engine" type="button" class="dash-btn flex-1 max-w-[130px] h-11 sm:h-12 rounded-2xl bg-emerald-600 border-2 border-emerald-400 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7v5l3 3" />
+          </svg>
+          <span>REV!</span>
+        </button>
+
+        <!-- Right Blinker -->
+        <button id="btn-right-signal" type="button" class="dash-btn flex-1 max-w-[96px] sm:max-w-[116px] h-11 sm:h-12 rounded-2xl bg-slate-800 border-2 border-slate-600 text-emerald-400 flex items-center justify-center gap-1 cursor-pointer">
+          <svg class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M9 4l8 8-8 8v-5H4v-6h5V4z" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Main Driver Controls Row: Wiper Stalk | STEERING WHEEL | Water Spray -->
+      <div class="relative flex-1 w-full max-w-5xl mx-auto flex items-center justify-between gap-2 sm:gap-4 mt-1">
+
+        <!-- LEFT CONTROL: Windshield Wipers Toggle (OFF / LOW / HIGH) -->
+        <div class="flex flex-col items-center gap-1.5 z-20 w-24 sm:w-32">
+          <button id="btn-wiper" type="button" class="dash-btn w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-slate-700 border-4 border-slate-500 text-white flex flex-col items-center justify-center gap-1 cursor-pointer">
+            <svg id="wiper-btn-svg" class="w-9 h-9 sm:w-11 sm:h-11" viewBox="0 0 64 64" fill="none">
+              <path d="M10 46 Q32 16 54 46" stroke="#94a3b8" stroke-width="4" stroke-linecap="round" stroke-dasharray="4 4" />
+              <g id="wiper-icon-arm" transform="rotate(-25 32 50)">
+                <line x1="32" y1="50" x2="32" y2="16" stroke="#f8fafc" stroke-width="5" stroke-linecap="round" />
+                <line x1="25" y1="22" x2="39" y2="22" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" />
+              </g>
+              <circle cx="32" cy="50" r="5" fill="#fbbf24" />
+            </svg>
+            <span id="wiper-label" class="text-[11px] sm:text-xs font-bold tracking-wider text-slate-200">OFF</span>
+          </button>
+          <span class="text-[11px] sm:text-xs font-bold text-slate-300 uppercase tracking-wide">Wipers</span>
+        </div>
+
+        <!-- CENTER: REALISTIC INTERACTIVE STEERING WHEEL -->
+        <div class="relative flex-1 h-full flex items-center justify-center overflow-visible">
+          <!-- Soundwave rings container for Horn -->
+          <div id="horn-fx-layer" class="absolute inset-0 pointer-events-none z-30"></div>
+
+          <!-- Rotatable Wheel Wrapper -->
+          <div id="wheel-container" class="relative w-52 h-52 sm:w-64 sm:h-64 md:w-72 md:h-72 flex items-center justify-center cursor-grab active:cursor-grabbing">
+            <div id="wheel-rotator" class="w-full h-full flex items-center justify-center">
+              <!-- Detailed Realistic Car Steering Wheel SVG -->
+              <svg id="steering-wheel-svg" class="w-full h-full" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <!-- Leather rim gradient -->
+                  <radialGradient id="rimGrad" cx="50%" cy="40%" r="55%">
+                    <stop offset="68%" stop-color="#0f172a" />
+                    <stop offset="82%" stop-color="#334155" />
+                    <stop offset="93%" stop-color="#1e293b" />
+                    <stop offset="100%" stop-color="#020617" />
+                  </radialGradient>
+
+                  <!-- Brushed metallic spoke gradient -->
+                  <linearGradient id="spokeGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#e2e8f0" />
+                    <stop offset="35%" stop-color="#94a3b8" />
+                    <stop offset="70%" stop-color="#475569" />
+                    <stop offset="100%" stop-color="#1e293b" />
+                  </linearGradient>
+
+                  <!-- Red sporty top-center stripe -->
+                  <linearGradient id="stripeGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#ef4444" />
+                    <stop offset="50%" stop-color="#f87171" />
+                    <stop offset="100%" stop-color="#dc2626" />
+                  </linearGradient>
+
+                  <!-- Center hub leather gradient -->
+                  <radialGradient id="hubGrad" cx="45%" cy="35%" r="65%">
+                    <stop offset="0%" stop-color="#334155" />
+                    <stop offset="65%" stop-color="#1e293b" />
+                    <stop offset="100%" stop-color="#0f172a" />
+                  </radialGradient>
+
+                  <!-- Horn badge gold/yellow gradient -->
+                  <linearGradient id="hornBadge" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#fde047" />
+                    <stop offset="100%" stop-color="#f59e0b" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Main Metallic Spokes (Left, Right, Bottom) -->
+                <!-- Left Spoke -->
+                <path d="M28 148 L120 132 L124 196 L34 186 Q24 166 28 148 Z" fill="url(#spokeGrad)" stroke="#0f172a" stroke-width="3" />
+                <!-- Right Spoke -->
+                <path d="M292 148 L200 132 L196 196 L286 186 Q296 166 292 148 Z" fill="url(#spokeGrad)" stroke="#0f172a" stroke-width="3" />
+                <!-- Bottom Twin-Cut Spoke -->
+                <path d="M126 196 L194 196 L184 292 L136 292 Z" fill="url(#spokeGrad)" stroke="#0f172a" stroke-width="3" />
+                <rect x="150" y="218" width="20" height="52" rx="10" fill="#0f172a" />
+
+                <!-- Decorative Thumb Controls on Spokes -->
+                <rect x="58" y="150" width="32" height="24" rx="6" fill="#0f172a" stroke="#64748b" stroke-width="1.5" />
+                <circle cx="67" cy="162" r="3" fill="#38bdf8" />
+                <circle cx="80" cy="162" r="3" fill="#94a3b8" />
+
+                <rect x="230" y="150" width="32" height="24" rx="6" fill="#0f172a" stroke="#64748b" stroke-width="1.5" />
+                <circle cx="240" cy="162" r="3" fill="#fbbf24" />
+                <circle cx="253" cy="162" r="3" fill="#94a3b8" />
+
+                <!-- Outer Leather Steering Wheel Rim -->
+                <circle cx="160" cy="160" r="134" fill="none" stroke="url(#rimGrad)" stroke-width="36" />
+                <!-- Inner subtle stitching highlight -->
+                <circle cx="160" cy="160" r="134" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="5 5" opacity="0.55" />
+                <!-- Rim top glossy sheen -->
+                <path d="M62 72 A134 134 0 0 1 258 72" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="8" stroke-linecap="round" />
+
+                <!-- Ergonomic Hand Grip Contours (9 & 3 o'clock) -->
+                <path d="M31 124 Q22 160 31 196" fill="none" stroke="#020617" stroke-width="10" stroke-linecap="round" opacity="0.55" />
+                <path d="M289 124 Q298 160 289 196" fill="none" stroke="#020617" stroke-width="10" stroke-linecap="round" opacity="0.55" />
+
+                <!-- Sporty Red Center Alignment Marker (Top) -->
+                <rect x="151" y="9" width="18" height="34" rx="4" fill="url(#stripeGrad)" stroke="#7f1d1d" stroke-width="1.5" />
+
+                <!-- Center Hub / Airbag Cover -->
+                <circle cx="160" cy="160" r="64" fill="url(#hubGrad)" stroke="#475569" stroke-width="4" />
+                <circle cx="160" cy="160" r="56" fill="none" stroke="#0f172a" stroke-width="3" />
+
+                <!-- Clickable HORN BUTTON in center -->
+                <g id="horn-button-group" class="cursor-pointer" role="button" aria-label="Honk car horn">
+                  <circle id="horn-circle" cx="160" cy="160" r="42" fill="url(#hornBadge)" stroke="#b45309" stroke-width="4" />
+                  <!-- Classic Horn / Trumpet Icon -->
+                  <path d="M142 152h9l14-10v36l-14-10h-9a4 4 0 0 1-4-4v-8a4 4 0 0 1 4-4z" fill="#0f172a" />
+                  <path d="M172 150c4 3 4 17 0 20" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
+                  <path d="M178 144c6 6 6 26 0 32" fill="none" stroke="#0f172a" stroke-width="3.5" stroke-linecap="round" />
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT CONTROL: Water Spray / Washer Fluid Button -->
+        <div class="flex flex-col items-center gap-1.5 z-20 w-24 sm:w-32">
+          <button id="btn-spray" type="button" class="dash-btn w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-sky-500 border-4 border-sky-300 text-white flex flex-col items-center justify-center gap-1 cursor-pointer">
+            <svg class="w-9 h-9 sm:w-11 sm:h-11" viewBox="0 0 64 64" fill="none">
+              <!-- Water droplet + spray jets -->
+              <path d="M32 10 C24 22 18 30 18 38 a14 14 0 0 0 28 0 C46 30 40 22 32 10 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="3" />
+              <path d="M26 38 a6 6 0 0 0 6 6" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" />
+              <!-- Sparkle spray dots -->
+              <circle cx="14" cy="18" r="3" fill="#bae6fd" />
+              <circle cx="50" cy="18" r="3" fill="#bae6fd" />
+              <circle cx="10" cy="30" r="2.5" fill="#e0f2fe" />
+              <circle cx="54" cy="30" r="2.5" fill="#e0f2fe" />
+            </svg>
+            <span class="text-[11px] sm:text-xs font-bold tracking-wider text-sky-950">SPRAY</span>
+          </button>
+          <span class="text-[11px] sm:text-xs font-bold text-slate-300 uppercase tracking-wide">Water</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Little Driver - Interactive Car Dashboard PWA
+     * All graphics, physics, wipers, water spray, and Web Audio SFX are self-contained.
+     */
+    (function () {
+      'use strict';
+
+      // -------------------- DOM REFERENCES --------------------
+      const canvas = document.getElementById('scene-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const wheelContainer = document.getElementById('wheel-container');
+      const wheelRotator = document.getElementById('wheel-rotator');
+      const hornBtnGroup = document.getElementById('horn-button-group');
+      const hornCircle = document.getElementById('horn-circle');
+      const hornFxLayer = document.getElementById('horn-fx-layer');
+
+      const btnWiper = document.getElementById('btn-wiper');
+      const wiperLabel = document.getElementById('wiper-label');
+      const wiperIconArm = document.getElementById('wiper-icon-arm');
+
+      const btnSpray = document.getElementById('btn-spray');
+      const btnRain = document.getElementById('btn-rain');
+      const rainLabel = document.getElementById('rain-label');
+      const btnMud = document.getElementById('btn-mud');
+      const btnMute = document.getElementById('btn-mute');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+
+      const btnLeftSignal = document.getElementById('btn-left-signal');
+      const btnRightSignal = document.getElementById('btn-right-signal');
+      const btnHazard = document.getElementById('btn-hazard');
+      const indLeft = document.getElementById('ind-left');
+      const indRight = document.getElementById('ind-right');
+
+      const btnEngine = document.getElementById('btn-engine');
+      const speedDisplay = document.getElementById('speed-display');
+
+      // -------------------- APP STATE --------------------
+      const state = {
+        width: 800,
+        height: 400,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+
+        // Steering
+        wheelAngle: 0, // degrees (-110 to 110)
+        isDraggingWheel: false,
+        dragStartAngle: 0,
+        wheelStartAngle: 0,
+        roadOffset: 0, // horizontal shift of road view (-1 to 1)
+        scrollPos: 0,  // forward road scroll
+        carSpeed: 42,
+        targetSpeed: 42,
+        revTimer: 0,
+
+        // Weather & Glass
+        rainEnabled: true,
+        isSpraying: false,
+        wiperSpeed: 0, // 0 = OFF, 1 = LOW, 2 = HIGH
+        wiperPhase: 0, // 0 to 1 (sweep progress)
+        wiperDir: 1,   // 1 = sweeping up/right, -1 = returning
+        lastWiperHalf: 0,
+
+        // Turn Signals
+        leftBlinker: false,
+        rightBlinker: false,
+        hazard: false,
+        blinkerTick: false,
+        blinkerTimer: 0,
+
+        // Audio
+        muted: false,
+        lastTime: 0,
+
+        // Particles on Windshield
+        drops: [],      // raindrops, spray foam, splashes
+        fallingRain: [] // ambient rain streaks outside
+      };
+
+      // -------------------- WEB AUDIO ENGINE --------------------
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.hornNodes = null;
+          this.sprayNodes = null;
+          this.noiseBuffer = null;
+        }
+
+        ensureContext() {
+          if (state.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            this.ctx = new AudioCtx();
+            this.createNoiseBuffer();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        createNoiseBuffer() {
+          if (!this.ctx) return;
+          const length = this.ctx.sampleRate * 1.5;
+          const buffer = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          this.noiseBuffer = buffer;
+        }
+
+        // Authentic Dual-Tone Car Horn ("Beep! Beep!")
+        startHorn() {
+          const ctx = this.ensureContext();
+          if (!ctx || this.hornNodes) return;
+
+          const now = ctx.currentTime;
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+
+          osc1.type = 'sawtooth';
+          osc2.type = 'sawtooth';
+          osc1.frequency.setValueAtTime(392, now); // G4
+          osc2.frequency.setValueAtTime(493.88, now); // B4
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1400, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.22, now + 0.03);
+
+          osc1.connect(filter);
+          osc2.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc1.start(now);
+          osc2.start(now);
+
+          this.hornNodes = { osc1, osc2, gain };
+        }
+
+        stopHorn() {
+          if (!this.hornNodes || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const { osc1, osc2, gain } = this.hornNodes;
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.001), now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          setTimeout(() => {
+            try {
+              osc1.stop();
+              osc2.stop();
+            } catch (e) {}
+          }, 80);
+          this.hornNodes = null;
+        }
+
+        // Pressurized Water Spray Mist Sound
+        startSpray() {
+          const ctx = this.ensureContext();
+          if (!ctx || !this.noiseBuffer || this.sprayNodes) return;
+
+          const now = ctx.currentTime;
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          src.loop = true;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(2400, now);
+          filter.Q.setValueAtTime(0.9, now);
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.16, now + 0.05);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(now);
+
+          this.sprayNodes = { src, gain };
+        }
+
+        stopSpray() {
+          if (!this.sprayNodes || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const { src, gain } = this.sprayNodes;
+          gain.gain.cancelScheduledValues(now);
+          gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.001), now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          setTimeout(() => {
+            try { src.stop(); } catch (e) {}
+          }, 100);
+          this.sprayNodes = null;
+        }
+
+        // Rhythmic Wiper Swoosh
+        playWiperSwoosh(fast = false) {
+          const ctx = this.ensureContext();
+          if (!ctx || !this.noiseBuffer) return;
+
+          const now = ctx.currentTime;
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(480, now);
+          filter.frequency.exponentialRampToValueAtTime(1050, now + (fast ? 0.14 : 0.24));
+          filter.Q.setValueAtTime(2.5, now);
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.09, now + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + (fast ? 0.22 : 0.36));
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(now);
+          src.stop(now + 0.42);
+        }
+
+        // Classic Turn Signal Tick-Tock
+        playBlinkerTick(high = true) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(high ? 920 : 710, now);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.045);
+        }
+
+        // Playful Engine Rev ("Vroom!")
+        playEngineRev() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(85, now);
+          osc.frequency.exponentialRampToValueAtTime(210, now + 0.28);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.72);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(420, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.16, now + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.78);
+        }
+
+        // Tactile Click for Dashboard Buttons
+        playClick() {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(240, now + 0.04);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.05);
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      // -------------------- CANVAS RESIZING --------------------
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        state.width = Math.max(rect.width, 320);
+        state.height = Math.max(rect.height, 220);
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.floor(state.width * state.dpr);
+        canvas.height = Math.floor(state.height * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // -------------------- PARTICLES & GLASS DROPS --------------------
+      function spawnGlassDrop(type = 'rain', customX = null, customY = null) {
+        if (state.drops.length > 260) {
+          state.drops.shift();
+        }
+        const x = customX !== null ? customX : Math.random() * state.width;
+        const y = customY !== null ? customY : Math.random() * (state.height * 0.92);
+
+        if (type === 'spray') {
+          state.drops.push({
+            x, y,
+            r: 4 + Math.random() * 9,
+            type: 'spray',
+            alpha: 0.72 + Math.random() * 0.25,
+            vy: 6 + Math.random() * 14
+          });
+        } else if (type === 'mud') {
+          state.drops.push({
+            x, y,
+            r: 12 + Math.random() * 14,
+            type: 'mud',
+            alpha: 0.92,
+            vy: 0
+          });
+        } else {
+          state.drops.push({
+            x, y,
+            r: 3 + Math.random() * 6,
+            type: 'rain',
+            alpha: 0.55 + Math.random() * 0.35,
+            vy: 14 + Math.random() * 28
+          });
+        }
+      }
+
+      // Seed initial raindrops so the windshield feels alive right away
+      for (let i = 0; i < 38; i++) {
+        spawnGlassDrop('rain');
+      }
+
+      // Ambient falling rain streaks outside the glass
+      for (let i = 0; i < 55; i++) {
+        state.fallingRain.push({
+          x: Math.random(),
+          y: Math.random(),
+          len: 12 + Math.random() * 18,
+          spd: 1.4 + Math.random() * 1.2
+        });
+      }
+
+      // -------------------- STEERING WHEEL INTERACTION --------------------
+      function getPointerAngle(clientX, clientY) {
+        const rect = wheelContainer.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        return Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI);
+      }
+
+      function onWheelPointerDown(e) {
+        // If user clicked directly on the Horn button, handle horn instead of steering drag
+        if (e.target.closest('#horn-button-group')) {
+          return;
+        }
+        e.preventDefault();
+        state.isDraggingWheel = true;
+        const pt = e.touches ? e.touches[0] : e;
+        state.dragStartAngle = getPointerAngle(pt.clientX, pt.clientY);
+        state.wheelStartAngle = state.wheelAngle;
+      }
+
+      function onWheelPointerMove(e) {
+        if (!state.isDraggingWheel) return;
+        e.preventDefault();
+        const pt = e.touches ? e.touches[0] : e;
+        const currentAngle = getPointerAngle(pt.clientX, pt.clientY);
+        let delta = currentAngle - state.dragStartAngle;
+
+        // Normalize angle wrap-around
+        if (delta > 180) delta -= 360;
+        if (delta < -180) delta += 360;
+
+        state.wheelAngle = Math.max(-105, Math.min(105, state.wheelStartAngle + delta));
+      }
+
+      function onWheelPointerUp() {
+        state.isDraggingWheel = false;
+      }
+
+      wheelContainer.addEventListener('mousedown', onWheelPointerDown);
+      window.addEventListener('mousemove', onWheelPointerMove);
+      window.addEventListener('mouseup', onWheelPointerUp);
+
+      wheelContainer.addEventListener('touchstart', onWheelPointerDown, { passive: false });
+      window.addEventListener('touchmove', onWheelPointerMove, { passive: false });
+      window.addEventListener('touchend', onWheelPointerUp);
+      window.addEventListener('touchcancel', onWheelPointerUp);
+
+      // -------------------- HORN BUTTON INTERACTION --------------------
+      function triggerHornVisual() {
+        hornCircle.setAttribute('fill', '#f59e0b');
+        const ring = document.createElement('div');
+        ring.className = 'horn-ring';
+        hornFxLayer.appendChild(ring);
+        setTimeout(() => ring.remove(), 600);
+      }
+
+      function pressHorn(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        sound.startHorn();
+        triggerHornVisual();
+      }
+
+      function releaseHorn() {
+        hornCircle.setAttribute('fill', 'url(#hornBadge)');
+        sound.stopHorn();
+      }
+
+      hornBtnGroup.addEventListener('mousedown', pressHorn);
+      window.addEventListener('mouseup', releaseHorn);
+      hornBtnGroup.addEventListener('touchstart', pressHorn, { passive: false });
+      window.addEventListener('touchend', releaseHorn);
+      window.addEventListener('touchcancel', releaseHorn);
+
+      // -------------------- DASHBOARD CONTROLS --------------------
+      // 1. Wiper Speed Cycle: OFF -> LOW -> HIGH -> OFF
+      btnWiper.addEventListener('click', () => {
+        sound.playClick();
+        state.wiperSpeed = (state.wiperSpeed + 1) % 3;
+
+        if (state.wiperSpeed === 0) {
+          wiperLabel.textContent = 'OFF';
+          btnWiper.className = 'dash-btn w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-slate-700 border-4 border-slate-500 text-white flex flex-col items-center justify-center gap-1 cursor-pointer';
+        } else if (state.wiperSpeed === 1) {
+          wiperLabel.textContent = 'LOW';
+          btnWiper.className = 'dash-btn w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-amber-500 border-4 border-amber-300 text-amber-950 flex flex-col items-center justify-center gap-1 cursor-pointer';
+        } else {
+          wiperLabel.textContent = 'HIGH';
+          btnWiper.className = 'dash-btn w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-emerald-500 border-4 border-emerald-300 text-emerald-950 flex flex-col items-center justify-center gap-1 cursor-pointer';
+        }
+      });
+
+      // 2. Water Spray Button (Hold or Tap)
+      function startWaterSpray(e) {
+        e.preventDefault();
+        state.isSpraying = true;
+        btnSpray.classList.add('is-pressed');
+        sound.startSpray();
+        // Immediate burst on tap
+        for (let i = 0; i < 12; i++) {
+          spawnGlassDrop('spray', state.width * (0.2 + Math.random() * 0.6), state.height * (0.25 + Math.random() * 0.55));
+        }
+      }
+
+      function stopWaterSpray() {
+        if (!state.isSpraying) return;
+        state.isSpraying = false;
+        btnSpray.classList.remove('is-pressed');
+        sound.stopSpray();
+      }
+
+      btnSpray.addEventListener('mousedown', startWaterSpray);
+      window.addEventListener('mouseup', stopWaterSpray);
+      btnSpray.addEventListener('touchstart', startWaterSpray, { passive: false });
+      window.addEventListener('touchend', stopWaterSpray);
+      window.addEventListener('touchcancel', stopWaterSpray);
+
+      // 3. Rain Toggle
+      btnRain.addEventListener('click', () => {
+        sound.playClick();
+        state.rainEnabled = !state.rainEnabled;
+        rainLabel.textContent = state.rainEnabled ? 'RAIN' : 'SUNNY';
+        btnRain.className = state.rainEnabled
+          ? 'dash-btn flex-1 max-w-[130px] h-11 sm:h-12 rounded-2xl bg-sky-600 border-2 border-sky-400 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer'
+          : 'dash-btn flex-1 max-w-[130px] h-11 sm:h-12 rounded-2xl bg-amber-400 border-2 border-amber-200 text-amber-950 font-bold text-xs sm:text-sm flex items-center justify-center gap-1.5 cursor-pointer';
+      });
+
+      // 4. Playful Mud / Splash button
+      btnMud.addEventListener('click', () => {
+        sound.playClick();
+        for (let i = 0; i < 6; i++) {
+          spawnGlassDrop('mud', state.width * (0.15 + Math.random() * 0.7), state.height * (0.2 + Math.random() * 0.55));
+        }
+      });
+
+      // 5. Turn Signals & Hazards
+      function updateSignalUI() {
+        const leftOn = state.hazard || state.leftBlinker;
+        const rightOn = state.hazard || state.rightBlinker;
+
+        indLeft.className = leftOn ? 'text-emerald-400 blink-active' : 'text-emerald-400/20';
+        indRight.className = rightOn ? 'text-emerald-400 blink-active' : 'text-emerald-400/20';
+
+        btnLeftSignal.classList.toggle('bg-emerald-600', state.leftBlinker);
+        btnLeftSignal.classList.toggle('text-white', state.leftBlinker);
+        btnLeftSignal.classList.toggle('bg-slate-800', !state.leftBlinker);
+        btnLeftSignal.classList.toggle('text-emerald-400', !state.leftBlinker);
+
+        btnRightSignal.classList.toggle('bg-emerald-600', state.rightBlinker);
+        btnRightSignal.classList.toggle('text-white', state.rightBlinker);
+        btnRightSignal.classList.toggle('bg-slate-800', !state.rightBlinker);
+        btnRightSignal.classList.toggle('text-emerald-400', !state.rightBlinker);
+
+        btnHazard.classList.toggle('hazard-active', state.hazard);
+      }
+
+      btnLeftSignal.addEventListener('click', () => {
+        sound.playClick();
+        state.hazard = false;
+        state.leftBlinker = !state.leftBlinker;
+        if (state.leftBlinker) state.rightBlinker = false;
+        updateSignalUI();
+      });
+
+      btnRightSignal.addEventListener('click', () => {
+        sound.playClick();
+        state.hazard = false;
+        state.rightBlinker = !state.rightBlinker;
+        if (state.rightBlinker) state.leftBlinker = false;
+        updateSignalUI();
+      });
+
+      btnHazard.addEventListener('click', () => {
+        sound.playClick();
+        state.hazard = !state.hazard;
+        if (state.hazard) {
+          state.leftBlinker = false;
+          state.rightBlinker = false;
+        }
+        updateSignalUI();
+      });
+
+      // 6. Engine Rev Button
+      btnEngine.addEventListener('click', () => {
+        sound.playEngineRev();
+        state.revTimer = 1.0;
+        state.targetSpeed = 88;
+      });
+
+      // 7. Mute / Unmute Audio
+      btnMute.addEventListener('click', () => {
+        state.muted = !state.muted;
+        iconSoundOn.classList.toggle('hidden', state.muted);
+        iconSoundOff.classList.toggle('hidden', !state.muted);
+        if (state.muted) {
+          sound.stopHorn();
+          sound.stopSpray();
+        } else {
+          sound.playClick();
+        }
+      });
+
+      // -------------------- WIPER GEOMETRY & PHYSICS --------------------
+      function getWiperConfigs() {
+        const w = state.width;
+        const h = state.height;
+        const bladeLen = Math.min(w * 0.42, h * 0.88);
+        return [
+          { px: w * 0.24, py: h + 6, len: bladeLen },
+          { px: w * 0.62, py: h + 6, len: bladeLen }
+        ];
+      }
+
+      // Compute wiper angle (radians): sweeps smoothly from left (-148 deg) to right (-22 deg)
+      function getWiperAngle(phase) {
+        const startAng = -Math.PI * 0.86;
+        const endAng = -Math.PI * 0.14;
+        return startAng + (endAng - startAng) * phase;
+      }
+
+      // Check if a raindrop on the glass is swept by either wiper blade
+      function eraseDropsAlongWiper(angle) {
+        const wipers = getWiperConfigs();
+        const tolerance = 18;
+
+        for (let i = state.drops.length - 1; i >= 0; i--) {
+          const d = state.drops[i];
+          for (const wp of wipers) {
+            const dx = d.x - wp.px;
+            const dy = d.y - wp.py;
+            const dist = Math.hypot(dx, dy);
+            if (dist < wp.len + 12 && dist > 18) {
+              const dropAng = Math.atan2(dy, dx);
+              const diff = Math.abs(dropAng - angle);
+              if (diff < (tolerance / Math.max(dist, 40))) {
+                state.drops.splice(i, 1);
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      // -------------------- MAIN DRAWING ROUTINE --------------------
+      function drawScene(dt) {
+        const w = state.width;
+        const h = state.height;
+        const horizon = h * 0.56;
+        const shift = state.roadOffset * (w * 0.24);
+
+        // 1. Sky Gradient (Bright cheerful day, slightly cooler during rain)
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizon);
+        if (state.rainEnabled) {
+          skyGrad.addColorStop(0, '#38bdf8');
+          skyGrad.addColorStop(1, '#bae6fd');
+        } else {
+          skyGrad.addColorStop(0, '#0ea5e9');
+          skyGrad.addColorStop(1, '#fef08a');
+        }
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, w, horizon + 4);
+
+        // 2. Cheerful Sun (dimmed gently in rain)
+        ctx.save();
+        ctx.fillStyle = state.rainEnabled ? 'rgba(254, 240, 138, 0.55)' : '#fde047';
+        ctx.beginPath();
+        ctx.arc(w * 0.78 - shift * 0.15, h * 0.2, Math.min(w, h) * 0.085, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 3. Soft Drifting Clouds
+        const cloudOffset = ((state.scrollPos * 0.08) % (w + 260));
+        ctx.fillStyle = state.rainEnabled ? 'rgba(226, 232, 240, 0.88)' : 'rgba(255, 255, 255, 0.92)';
+        drawCloud(w * 0.25 - shift * 0.2 - cloudOffset * 0.2, h * 0.18, 1.0);
+        drawCloud(w * 0.68 - shift * 0.2 + ((cloudOffset * 0.15) % 120), h * 0.24, 0.8);
+
+        // 4. Rolling Green Hills
+        ctx.fillStyle = state.rainEnabled ? '#15803d' : '#22c55e';
+        ctx.beginPath();
+        ctx.moveTo(0, horizon);
+        for (let x = 0; x <= w; x += 24) {
+          const hillY = horizon - 26 - Math.sin((x + shift * 0.5) * 0.009) * 24 - Math.cos((x + shift * 0.3) * 0.017) * 10;
+          ctx.lineTo(x, hillY);
+        }
+        ctx.lineTo(w, h);
+        ctx.lineTo(0, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // 5. Lush Grass Ground
+        const grassGrad = ctx.createLinearGradient(0, horizon, 0, h);
+        grassGrad.addColorStop(0, '#4ade80');
+        grassGrad.addColorStop(1, '#16a34a');
+        ctx.fillStyle = grassGrad;
+        ctx.fillRect(0, horizon, w, h - horizon);
+
+        // 6. Highway Road (Perspective Trapezoid reacting to steering)
+        const vanishX = w * 0.5 - shift;
+        const roadTopW = w * 0.08;
+        const roadBotW = w * 0.78;
+
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.moveTo(vanishX - roadTopW / 2, horizon);
+        ctx.lineTo(vanishX + roadTopW / 2, horizon);
+        ctx.lineTo(w * 0.5 + roadBotW / 2 - shift * 0.25, h);
+        ctx.lineTo(w * 0.5 - roadBotW / 2 - shift * 0.25, h);
+        ctx.closePath();
+        ctx.fill();
+
+        // Road Shoulders (White edges)
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(vanishX - roadTopW / 2, horizon);
+        ctx.lineTo(w * 0.5 - roadBotW / 2 - shift * 0.25, h);
+        ctx.moveTo(vanishX + roadTopW / 2, horizon);
+        ctx.lineTo(w * 0.5 + roadBotW / 2 - shift * 0.25, h);
+        ctx.stroke();
+
+        // Animated Yellow Dashed Center Line
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 6;
+        const numDashes = 7;
+        for (let i = 0; i < numDashes; i++) {
+          const t1 = ((i + (state.scrollPos * 0.015)) % numDashes) / numDashes;
+          const t2 = Math.min(1, t1 + 0.08);
+          const p1 = Math.pow(t1, 1.85);
+          const p2 = Math.pow(t2, 1.85);
+
+          const y1 = horizon + p1 * (h - horizon);
+          const y2 = horizon + p2 * (h - horizon);
+          const x1 = vanishX + (w * 0.5 - shift * 0.25 - vanishX) * p1;
+          const x2 = vanishX + (w * 0.5 - shift * 0.25 - vanishX) * p2;
+
+          ctx.lineWidth = 2 + p1 * 8;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+
+        // Cute Scrolling Roadside Trees
+        const numTrees = 5;
+        for (let i = 0; i < numTrees; i++) {
+          const t = ((i + state.scrollPos * 0.012) % numTrees) / numTrees;
+          const p = Math.pow(t, 2.0);
+          const y = horizon + p * (h - horizon);
+          const size = 10 + p * 42;
+
+          // Left tree
+          const lx = vanishX - roadTopW * 0.9 - p * (w * 0.48);
+          drawTree(lx, y, size);
+
+          // Right tree
+          const rx = vanishX + roadTopW * 0.9 + p * (w * 0.48);
+          drawTree(rx, y, size);
+        }
+
+        // 7. Ambient Falling Rain outside glass
+        if (state.rainEnabled) {
+          ctx.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          for (const r of state.fallingRain) {
+            r.y += r.spd * dt;
+            r.x -= (state.roadOffset * 0.4) * dt;
+            if (r.y > 1.05) {
+              r.y = -0.05;
+              r.x = Math.random();
+            }
+            if (r.x < -0.1) r.x = 1.1;
+            if (r.x > 1.1) r.x = -0.1;
+
+            const rx = r.x * w;
+            const ry = r.y * h;
+            ctx.moveTo(rx, ry);
+            ctx.lineTo(rx - 4 - state.roadOffset * 10, ry + r.len);
+          }
+          ctx.stroke();
+        }
+
+        // 8. Water Spray Nozzle Jets (when Spray button held)
+        if (state.isSpraying) {
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.78)';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.moveTo(w * 0.28, h);
+          ctx.lineTo(w * 0.36, h * 0.35);
+          ctx.moveTo(w * 0.72, h);
+          ctx.lineTo(w * 0.64, h * 0.35);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 9. Drops, Water Spray Foam, & Mud Splashes on the Windshield
+        for (const d of state.drops) {
+          if (d.vy > 0 && d.y < h - 8) {
+            d.y += d.vy * dt * 0.4;
+          }
+          if (d.type === 'mud') {
+            ctx.fillStyle = `rgba(120, 53, 15, ${d.alpha})`;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(d.x + d.r * 0.7, d.y - d.r * 0.4, d.r * 0.45, 0, Math.PI * 2);
+            ctx.arc(d.x - d.r * 0.6, d.y + d.r * 0.5, d.r * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (d.type === 'spray') {
+            ctx.fillStyle = `rgba(224, 242, 254, ${d.alpha})`;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = `rgba(186, 230, 253, ${d.alpha})`;
+            ctx.beginPath();
+            ctx.ellipse(d.x, d.y, d.r * 0.8, d.r * 1.15, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Highlight dot
+            ctx.fillStyle = `rgba(255, 255, 255, ${d.alpha * 0.9})`;
+            ctx.beginPath();
+            ctx.arc(d.x - d.r * 0.25, d.y - d.r * 0.3, d.r * 0.25, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // 10. Articulated Windshield Wipers
+        const wiperAngle = getWiperAngle(state.wiperPhase);
+        const wipers = getWiperConfigs();
+        for (const wp of wipers) {
+          drawWiperBlade(wp.px, wp.py, wp.len, wiperAngle);
+        }
+      }
+
+      function drawCloud(x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.beginPath();
+        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.arc(24, -6, 26, 0, Math.PI * 2);
+        ctx.arc(50, 0, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawTree(x, y, size) {
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(x - size * 0.14, y - size * 0.35, size * 0.28, size * 0.4);
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(x, y - size * 0.55, size * 0.48, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(x - size * 0.12, y - size * 0.65, size * 0.32, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawWiperBlade(px, py, len, angle) {
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(angle);
+
+        // Metal Arm
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 7;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(len * 0.96, 0);
+        ctx.stroke();
+
+        // Rubber Blade Bar
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(len * 0.24, 0);
+        ctx.lineTo(len, 0);
+        ctx.stroke();
+
+        // Subtle blue-gray blade highlight
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(len * 0.26, -2);
+        ctx.lineTo(len * 0.98, -2);
+        ctx.stroke();
+
+        // Pivot joint cap
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // -------------------- ANIMATION LOOP --------------------
+      function animate(timestamp) {
+        if (!state.lastTime) state.lastTime = timestamp;
+        const dt = Math.min((timestamp - state.lastTime) / 1000, 0.05);
+        state.lastTime = timestamp;
+
+        // Smooth self-centering steering wheel when released
+        if (!state.isDraggingWheel) {
+          state.wheelAngle += (0 - state.wheelAngle) * Math.min(1, dt * 6.5);
+          if (Math.abs(state.wheelAngle) < 0.15) state.wheelAngle = 0;
+        }
+        wheelRotator.style.transform = `rotate(${state.wheelAngle}deg)`;
+
+        // Smooth road offset follows steering angle
+        const targetOffset = state.wheelAngle / 105;
+        state.roadOffset += (targetOffset - state.roadOffset) * Math.min(1, dt * 7);
+
+        // Speed & Rev animation
+        if (state.revTimer > 0) {
+          state.revTimer -= dt;
+          if (state.revTimer <= 0) state.targetSpeed = 42;
+        }
+        state.carSpeed += (state.targetSpeed - state.carSpeed) * Math.min(1, dt * 4);
+        speedDisplay.textContent = `${Math.round(state.carSpeed)} km/h`;
+        state.scrollPos += state.carSpeed * dt * 1.4;
+
+        // Wiper motion & erasing drops
+        if (state.wiperSpeed > 0 || state.wiperPhase > 0.01) {
+          const speedMult = state.wiperSpeed === 2 ? 2.5 : 1.35;
+          state.wiperPhase += state.wiperDir * dt * speedMult;
+
+          if (state.wiperPhase >= 1) {
+            state.wiperPhase = 1;
+            state.wiperDir = -1;
+            sound.playWiperSwoosh(state.wiperSpeed === 2);
+          } else if (state.wiperPhase <= 0) {
+            state.wiperPhase = 0;
+            if (state.wiperSpeed > 0) {
+              state.wiperDir = 1;
+              sound.playWiperSwoosh(state.wiperSpeed === 2);
+            }
+          }
+
+          // Update small animated icon on the Wiper Button
+          const iconDeg = -32 + state.wiperPhase * 64;
+          wiperIconArm.setAttribute('transform', `rotate(${iconDeg} 32 50)`);
+
+          // Erase raindrops directly in the wiper path
+          eraseDropsAlongWiper(getWiperAngle(state.wiperPhase));
+        }
+
+        // Spawn ambient rain droplets on windshield
+        if (state.rainEnabled && Math.random() < dt * 7.5) {
+          spawnGlassDrop('rain');
+        }
+
+        // Spawn water spray droplets while button is held
+        if (state.isSpraying) {
+          for (let i = 0; i < 3; i++) {
+            spawnGlassDrop('spray', state.width * (0.2 + Math.random() * 0.6), state.height * (0.22 + Math.random() * 0.6));
+          }
+        }
+
+        // Blinker tick-tock audio
+        if (state.leftBlinker || state.rightBlinker || state.hazard) {
+          state.blinkerTimer += dt;
+          if (state.blinkerTimer >= 0.3) {
+            state.blinkerTimer = 0;
+            state.blinkerTick = !state.blinkerTick;
+            sound.playBlinkerTick(state.blinkerTick);
+          }
+        } else {
+          state.blinkerTimer = 0;
+        }
+
+        drawScene(dt);
+        requestAnimationFrame(animate);
+      }
+
+      // Start the animation loop on window load
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
